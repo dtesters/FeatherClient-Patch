@@ -1,16 +1,19 @@
 package featherfix;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.File;
 import java.io.IOException;
-import java.io.ByteArrayInputStream;
 import java.lang.instrument.ClassFileTransformer;
 import java.lang.instrument.Instrumentation;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.CodeSource;
 import java.security.ProtectionDomain;
+import java.util.jar.JarFile;
 
 /** Rewrites dead Feather hosts in the game client (in-game web UI and player skin URLs). */
 public final class WebappAgent {
@@ -21,10 +24,10 @@ public final class WebappAgent {
     };
     static final String JS_ORIG = "!function(){let e=window.name;Object.defineProperty(window,'resourceName',{get:function(){return e},set:function(){}})}();";
     static final String JS_PATCHED = JS_ORIG +
-        "!function(){if(window.__ffSkin)return;window.__ffSkin=1;" +
+        "!function(){try{if(window.__ffSkin)return;window.__ffSkin=1;" +
         "function r(u){if(typeof u!='string')return u;" +
         "var m=u.match(/^https:\\/\\/skins\\.feathermc\\.com\\/face\\/([^\\/?#]+)/);" +
-        "if(m)return 'https://minotar.net/helm/'+m[1]+'/64.png';" +
+        "if(m)return 'https://minotar.net/helm/'+m[1].replace(/-/g,'')+'/64.png';" +
         "return u.indexOf('https://skins.feathermc.com/fullbody/')===0" +
         "?'https://nmsr.nickac.dev/fullbody/'+u.slice(37):u}" +
         "var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');" +
@@ -54,9 +57,10 @@ public final class WebappAgent {
         "if(this._ffU&&this._ffU.indexOf('https://misc-api.feathermc.com/v1/partner/servers')===0&&this.readyState===4){" +
         "try{if(typeof v=='string')return JSON.stringify(pS(JSON.parse(v)));if(Array.isArray(v))return pS(v)}catch(e){}}" +
         "return v},configurable:true})})" +
-        "}();";
+        "}catch(e){}}();";
     private static final byte[] NEEDLE = RELEASE.getBytes(StandardCharsets.UTF_8);
     private static final byte[] JS_NEEDLE = JS_ORIG.getBytes(StandardCharsets.UTF_8);
+    private static final byte[] REQ_NEEDLE = "setRequestHandler".getBytes(StandardCharsets.UTF_8);
 
     public static void premain(String args, Instrumentation inst) {
         String forced = System.getProperty("featherfix.webapp");
@@ -66,7 +70,16 @@ public final class WebappAgent {
         } else {
             log("web UI host is down, using " + target);
         }
-        inst.addTransformer(new Rewriter(target));
+        Rewriter rewriter = new Rewriter(target);
+        try {
+            CodeSource cs = WebappAgent.class.getProtectionDomain().getCodeSource();
+            if (cs != null && cs.getLocation() != null) {
+                inst.appendToBootstrapClassLoaderSearch(new JarFile(new File(cs.getLocation().toURI())));
+            }
+        } catch (Throwable t) {
+            log("could not expose agent to bootstrap loader: " + t);
+        }
+        inst.addTransformer(rewriter);
     }
 
     static String pickTarget() {
@@ -105,10 +118,11 @@ public final class WebappAgent {
 
         @Override
         public byte[] transform(ClassLoader loader, String name, Class<?> cls, ProtectionDomain pd, byte[] bytes) {
-            if (bytes == null) return null;
+            if (bytes == null || (name != null && name.startsWith("featherfix/"))) return null;
             boolean hasUrl = target != null && indexOf(bytes, NEEDLE) >= 0;
             boolean hasJs = indexOf(bytes, JS_NEEDLE) >= 0;
-            if (!hasUrl && !hasJs) return null;
+            boolean hasReq = name != null && name.startsWith("net/digitalingot/feather/") && indexOf(bytes, REQ_NEEDLE) >= 0;
+            if (!hasUrl && !hasJs && !hasReq) return null;
             try {
                 byte[] out = bytes;
                 if (hasUrl) {
@@ -123,6 +137,13 @@ public final class WebappAgent {
                     if (next != null) {
                         out = next;
                         log("rewrote skin URLs in " + name);
+                    }
+                }
+                if (hasReq) {
+                    byte[] next = hookSetRequestHandler(out);
+                    if (next != null) {
+                        out = next;
+                        log("hooked request handler in " + name);
                     }
                 }
                 return out == bytes ? null : out;
@@ -184,6 +205,147 @@ public final class WebappAgent {
         out.write(rest);
         out.flush();
         return buf.toByteArray();
+    }
+
+    /** Rewrite invokevirtual CefClient.setRequestHandler to invokestatic CefHook.hookRequestHandler. */
+    static byte[] hookSetRequestHandler(byte[] cls) throws IOException {
+        DataInputStream in = new DataInputStream(new ByteArrayInputStream(cls));
+        in.readInt(); // magic
+        in.readUnsignedShort(); // minor
+        in.readUnsignedShort(); // major
+        int count = in.readUnsignedShort();
+        int[] tags = new int[count];
+        String[] utf8 = new String[count];
+        int[] u2a = new int[count];
+        int[] u2b = new int[count];
+        for (int i = 1; i < count; i++) {
+            int tag = in.readUnsignedByte();
+            tags[i] = tag;
+            switch (tag) {
+                case 1: utf8[i] = in.readUTF(); break;
+                case 3: case 4: in.readInt(); break;
+                case 5: case 6: in.readLong(); i++; break;
+                case 7: case 8: case 16: case 19: case 20: u2a[i] = in.readUnsignedShort(); break;
+                case 9: case 10: case 11: case 12: case 17: case 18:
+                    u2a[i] = in.readUnsignedShort();
+                    u2b[i] = in.readUnsignedShort();
+                    break;
+                case 15:
+                    in.readUnsignedByte();
+                    in.readUnsignedShort();
+                    break;
+                default:
+                    throw new IOException("unknown constant pool tag " + tag);
+            }
+        }
+        int cpEnd = cls.length - in.available();
+        int targetRef = -1;
+        for (int i = 1; i < count; i++) {
+            if (tags[i] == 10 && tags[u2a[i]] == 7 && tags[u2b[i]] == 12) {
+                String owner = utf8[u2a[u2a[i]]];
+                String mName = utf8[u2a[u2b[i]]];
+                String mDesc = utf8[u2b[u2b[i]]];
+                if ("net/digitalingot/fcef/CefClient".equals(owner)
+                        && "setRequestHandler".equals(mName)
+                        && "(Lnet/digitalingot/fcef/handler/CefRequestHandler;)V".equals(mDesc)) {
+                    targetRef = i;
+                    break;
+                }
+            }
+        }
+        if (targetRef < 0 || count + 6 > 65535) return null;
+
+        ByteArrayOutputStream buf = new ByteArrayOutputStream(cls.length + 128);
+        DataOutputStream out = new DataOutputStream(buf);
+        out.write(cls, 0, 8);
+        out.writeShort(count + 6);
+        out.write(cls, 10, cpEnd - 10);
+        int base = count;
+        out.writeByte(1); out.writeUTF("featherfix/CefHook");
+        out.writeByte(7); out.writeShort(base);
+        out.writeByte(1); out.writeUTF("hookRequestHandler");
+        out.writeByte(1); out.writeUTF("(Ljava/lang/Object;Ljava/lang/Object;)V");
+        out.writeByte(12); out.writeShort(base + 2); out.writeShort(base + 3);
+        out.writeByte(10); out.writeShort(base + 1); out.writeShort(base + 4);
+        int hookRef = base + 5;
+        int tailStart = buf.size();
+        out.write(cls, cpEnd, cls.length - cpEnd);
+        out.flush();
+
+        byte[] res = buf.toByteArray();
+        int pos = tailStart + 6;
+        pos += 2 + u2(res, pos) * 2; // interfaces
+        int fields = u2(res, pos); pos += 2;
+        for (int i = 0; i < fields; i++) {
+            pos = skipAttrs(res, pos + 6);
+        }
+        int methods = u2(res, pos); pos += 2;
+        boolean patched = false;
+        for (int i = 0; i < methods; i++) {
+            pos += 6;
+            int ac = u2(res, pos); pos += 2;
+            for (int j = 0; j < ac; j++) {
+                int ni = u2(res, pos);
+                int len = s4(res, pos + 2);
+                int body = pos + 6;
+                if (ni < count && "Code".equals(utf8[ni])) {
+                    patched |= patchCodeAttr(res, body, targetRef, hookRef);
+                }
+                pos = body + len;
+            }
+        }
+        return patched ? res : null;
+    }
+
+    private static boolean patchCodeAttr(byte[] res, int body, int targetRef, int hookRef) {
+        int codeLen = s4(res, body + 4);
+        int codeBase = body + 8;
+        boolean patched = false;
+        for (int pc = 0; pc < codeLen; ) {
+            int op = res[codeBase + pc] & 0xFF;
+            if (op == 0xB6 && u2(res, codeBase + pc + 1) == targetRef) {
+                res[codeBase + pc] = (byte) 0xB8;
+                res[codeBase + pc + 1] = (byte) (hookRef >> 8);
+                res[codeBase + pc + 2] = (byte) hookRef;
+                patched = true;
+            }
+            pc += opLen(res, codeBase, pc, op);
+        }
+        return patched;
+    }
+
+    private static int opLen(byte[] res, int base, int pc, int op) {
+        if (op == 0xAA) {
+            int p = pc + 1 + ((4 - ((pc + 1) & 3)) & 3);
+            int low = s4(res, base + p + 4);
+            int high = s4(res, base + p + 8);
+            return p + 12 + (high - low + 1) * 4 - pc;
+        }
+        if (op == 0xAB) {
+            int p = pc + 1 + ((4 - ((pc + 1) & 3)) & 3);
+            int npairs = s4(res, base + p + 4);
+            return p + 8 + npairs * 8 - pc;
+        }
+        if (op == 0xC4) return (res[base + pc + 1] & 0xFF) == 0x84 ? 6 : 4;
+        if (op == 0xB9 || op == 0xBA || op == 0xC8 || op == 0xC9) return 5;
+        if (op == 0xC5) return 4;
+        if (op == 0x10 || op == 0x12 || (op >= 0x15 && op <= 0x19) || (op >= 0x36 && op <= 0x3A) || op == 0xA9 || op == 0xBC) return 2;
+        if (op == 0x11 || op == 0x13 || op == 0x14 || op == 0x84 || (op >= 0x99 && op <= 0xA8) || (op >= 0xB2 && op <= 0xB8) || op == 0xBB || op == 0xBD || op == 0xC0 || op == 0xC1 || op == 0xC6 || op == 0xC7) return 3;
+        return 1;
+    }
+
+    private static int skipAttrs(byte[] b, int pos) {
+        int c = u2(b, pos); pos += 2;
+        for (int i = 0; i < c; i++) pos += 6 + s4(b, pos + 2);
+        return pos;
+    }
+
+    private static int u2(byte[] b, int p) {
+        return ((b[p] & 0xFF) << 8) | (b[p + 1] & 0xFF);
+    }
+
+    private static int s4(byte[] b, int p) {
+        return ((b[p] & 0xFF) << 24) | ((b[p + 1] & 0xFF) << 16) | ((b[p + 2] & 0xFF) << 8) | (b[p + 3] & 0xFF);
     }
 
     static int indexOf(byte[] hay, byte[] needle) {
