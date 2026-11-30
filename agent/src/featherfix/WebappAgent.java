@@ -36,8 +36,25 @@ public final class WebappAgent {
         "if(n.querySelectorAll)n.querySelectorAll('img[src^=\"https://skins.feathermc.com/\"]').forEach(function(i){i.src=r(i.src)})}" +
         "f(document.documentElement);" +
         "new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(f);if(m.type==='attributes')f(m.target)})})" +
-        ".observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']})}" +
-        "();";
+        ".observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});" +
+        "var XO=XMLHttpRequest.prototype.open;" +
+        "XMLHttpRequest.prototype.open=function(m,u){" +
+        "this._ffU=typeof u=='string'?u:'';" +
+        "if(this._ffU==='https://electron-launcher.feathermc.com/partner-server-meta.json')" +
+        "arguments[1]='https://raw.githubusercontent.com/dtesters/FeatherClient-Patch/main/mirror/electron-launcher/partner-server-meta.json';" +
+        "return XO.apply(this,arguments)};" +
+        "function pS(d){if(!Array.isArray(d))return d;" +
+        "var g={name:'GamersWorld',closest_server:'198.244.225.31:20101',servers:[{hostname:'198.244.225.31:20101',country:'US',feather_players:0,online_players:0,max_players:30," +
+        "icon_url:'https://raw.githubusercontent.com/dtesters/FeatherClient-Patch/main/mirror/partner/gamersworld.png'," +
+        "motd:'<p><span style=\"color:rgb(72,209,255)\"><b>GamersWorld</b></span> <span style=\"color:rgb(170,170,170)\">[1.21.11]</span> <span style=\"color:rgb(168,85,247)\">discord.gg/RBUwmddb7s</span></p>',region:'NA'}]};" +
+        "return[g].concat(d.filter(function(x){return x&&x.name!=='GamersWorld'}))};" +
+        "['response','responseText'].forEach(function(p){" +
+        "var pd=Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype,p);if(!pd||!pd.get)return;" +
+        "Object.defineProperty(XMLHttpRequest.prototype,p,{get:function(){var v=pd.get.call(this);" +
+        "if(this._ffU&&this._ffU.indexOf('https://misc-api.feathermc.com/v1/partner/servers')===0&&this.readyState===4){" +
+        "try{if(typeof v=='string')return JSON.stringify(pS(JSON.parse(v)));if(Array.isArray(v))return pS(v)}catch(e){}}" +
+        "return v},configurable:true})})" +
+        "}();";
     private static final byte[] NEEDLE = RELEASE.getBytes(StandardCharsets.UTF_8);
     private static final byte[] JS_NEEDLE = JS_ORIG.getBytes(StandardCharsets.UTF_8);
 

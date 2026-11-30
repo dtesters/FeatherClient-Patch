@@ -88,6 +88,16 @@ def mirror_launcher_files(mirror_dir):
 
 def write_ui_configs(out_dir, version_names, aliases, launcher_mirror):
     """aliases: {Dawn variant name: the Feather name whose mod entries it shares}"""
+    meta_path = os.path.join(launcher_mirror, "partner-server-meta.json")
+    with open(meta_path, "rb") as f:
+        meta = json.load(f)
+    mc_vers = sorted({n[:-7] if n.endswith("-fabric") else n for n in version_names} | set(version_names))
+    meta["GamersWorld"] = {
+        "background": "https://raw.githubusercontent.com/dtesters/FeatherClient-Patch/main/mirror/partner/gamersworld-bg.png",
+        "mcVersions": mc_vers,
+    }
+    with open(meta_path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(meta, f, indent=2)
     with open(os.path.join(launcher_mirror, "mods.json"), "rb") as f:
         mods = json.load(f)
     with open(os.path.join(launcher_mirror, "modrinth.json"), "rb") as f:

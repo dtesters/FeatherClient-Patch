@@ -1259,7 +1259,7 @@
       "26.1.2"
     ]
   },
-  "베어타운": {
+  "\ubca0\uc5b4\ud0c0\uc6b4": {
     "background": "https://images.feathercdn.net/2NK8xFEE.png",
     "mcVersions": [
       "1.17.1",
@@ -1287,7 +1287,7 @@
       "26.1.2"
     ]
   },
-  "마인플래닛": {
+  "\ub9c8\uc778\ud50c\ub798\ub2db": {
     "background": "https://images.feathercdn.net/XJwqPSYN.png",
     "mcVersions": [
       "1.17.1",
@@ -1315,7 +1315,7 @@
       "26.1.2"
     ]
   },
-  "메르헨전기": {
+  "\uba54\ub974\ud5e8\uc804\uae30": {
     "background": "https://images.feathercdn.net/sPsiim0N.jpg",
     "mcVersions": [
       "1.17.1",
@@ -1904,7 +1904,7 @@
       "26.1.2"
     ]
   },
-  "와우 서버": {
+  "\uc640\uc6b0 \uc11c\ubc84": {
     "background": "https://images.feathercdn.net/k6MqTkrJ.png",
     "icon": "https://images.feathercdn.net/Dr4SmStO.png",
     "mcVersions": [
@@ -2521,7 +2521,7 @@
       "26.1.2"
     ]
   },
-  "도스온라인": {
+  "\ub3c4\uc2a4\uc628\ub77c\uc778": {
     "background": "https://images.feathercdn.net/l3My1E0e.png",
     "mcVersions": [
       "1.17.1",
@@ -3249,7 +3249,7 @@
       "26.1.2"
     ]
   },
-  "크래프트": {
+  "\ud06c\ub798\ud504\ud2b8": {
     "background": "https://images.feathercdn.net/5HnMD2k9.png",
     "mcVersions": [
       "1.17.1",
@@ -3277,7 +3277,7 @@
       "26.1.2"
     ]
   },
-  "동글랜드": {
+  "\ub3d9\uae00\ub79c\ub4dc": {
     "background": "https://images.feathercdn.net/ilqfsM3L.png",
     "mcVersions": [
       "1.17.1",
@@ -3305,7 +3305,7 @@
       "26.1.2"
     ]
   },
-  "피코 온라인": {
+  "\ud53c\ucf54 \uc628\ub77c\uc778": {
     "background": "https://images.feathercdn.net/FciLJycH.png",
     "mcVersions": [
       "1.17.1",
@@ -3333,7 +3333,7 @@
       "26.1.2"
     ]
   },
-  "렌독 서버": {
+  "\ub80c\ub3c5 \uc11c\ubc84": {
     "background": "https://images.feathercdn.net/n252yrxv.png",
     "icon": "https://images.feathercdn.net/vYPokI1m.png",
     "mcVersions": [
@@ -3362,7 +3362,7 @@
       "26.1.2"
     ]
   },
-  "블릭서버": {
+  "\ube14\ub9ad\uc11c\ubc84": {
     "background": "https://images.feathercdn.net/dTenJxye.png",
     "mcVersions": [
       "1.17.1",
@@ -3390,7 +3390,7 @@
       "26.1.2"
     ]
   },
-  "펭귄서버": {
+  "\ud3ad\uadc4\uc11c\ubc84": {
     "background": "https://images.feathercdn.net/hNkju4hA.png",
     "mcVersions": [
       "1.17.1",
@@ -3418,7 +3418,7 @@
       "26.1.2"
     ]
   },
-  "티피서버": {
+  "\ud2f0\ud53c\uc11c\ubc84": {
     "background": "https://images.feathercdn.net/0vFxZJZX.png",
     "mcVersions": [
       "1.17.1",
@@ -3446,7 +3446,7 @@
       "26.1.2"
     ]
   },
-  "리프서버": {
+  "\ub9ac\ud504\uc11c\ubc84": {
     "background": "https://images.feathercdn.net/OcYCOQxJ.png",
     "mcVersions": [
       "1.17.1",
@@ -3474,7 +3474,7 @@
       "26.1.2"
     ]
   },
-  "메이드 서버": {
+  "\uba54\uc774\ub4dc \uc11c\ubc84": {
     "background": "https://images.feathercdn.net/dtnqckBM.png",
     "mcVersions": [
       "1.17.1",
@@ -3502,7 +3502,7 @@
       "26.1.2"
     ]
   },
-  "리턴즈 온라인": {
+  "\ub9ac\ud134\uc988 \uc628\ub77c\uc778": {
     "background": "https://images.feathercdn.net/FMXZgomJ.png",
     "mcVersions": [
       "1.17.1",
@@ -3530,7 +3530,7 @@
       "26.1.2"
     ]
   },
-  "블러디 네트워크": {
+  "\ube14\ub7ec\ub514 \ub124\ud2b8\uc6cc\ud06c": {
     "background": "https://images.feathercdn.net/CcYltrD2.png",
     "mcVersions": [
       "1.17.1",
@@ -3556,6 +3556,109 @@
       "26.1",
       "26.1.1",
       "26.1.2"
+    ]
+  },
+  "GamersWorld": {
+    "background": "https://raw.githubusercontent.com/dtesters/FeatherClient-Patch/main/mirror/partner/gamersworld-bg.png",
+    "mcVersions": [
+      "1.12.2-dawn",
+      "1.12.2-feather",
+      "1.17.1-dawn",
+      "1.17.1-dawn-fabric",
+      "1.17.1-feather",
+      "1.17.1-feather-fabric",
+      "1.18.2-dawn",
+      "1.18.2-dawn-fabric",
+      "1.18.2-feather",
+      "1.18.2-feather-fabric",
+      "1.19.2-dawn",
+      "1.19.2-dawn-fabric",
+      "1.19.2-feather",
+      "1.19.2-feather-fabric",
+      "1.19.3-dawn",
+      "1.19.3-dawn-fabric",
+      "1.19.3-feather",
+      "1.19.3-feather-fabric",
+      "1.19.4-dawn",
+      "1.19.4-dawn-fabric",
+      "1.19.4-feather",
+      "1.19.4-feather-fabric",
+      "1.20-dawn",
+      "1.20-dawn-fabric",
+      "1.20-feather",
+      "1.20-feather-fabric",
+      "1.20.1-dawn",
+      "1.20.1-dawn-fabric",
+      "1.20.1-feather",
+      "1.20.1-feather-fabric",
+      "1.20.2-dawn",
+      "1.20.2-dawn-fabric",
+      "1.20.2-feather",
+      "1.20.2-feather-fabric",
+      "1.20.4-dawn",
+      "1.20.4-dawn-fabric",
+      "1.20.4-feather",
+      "1.20.4-feather-fabric",
+      "1.20.6-dawn",
+      "1.20.6-dawn-fabric",
+      "1.20.6-feather",
+      "1.20.6-feather-fabric",
+      "1.21-dawn",
+      "1.21-dawn-fabric",
+      "1.21-feather",
+      "1.21-feather-fabric",
+      "1.21.1-dawn",
+      "1.21.1-dawn-fabric",
+      "1.21.1-feather",
+      "1.21.1-feather-fabric",
+      "1.21.10-dawn",
+      "1.21.10-dawn-fabric",
+      "1.21.10-feather",
+      "1.21.10-feather-fabric",
+      "1.21.11-dawn",
+      "1.21.11-dawn-fabric",
+      "1.21.11-feather",
+      "1.21.11-feather-fabric",
+      "1.21.3-dawn",
+      "1.21.3-dawn-fabric",
+      "1.21.3-feather",
+      "1.21.3-feather-fabric",
+      "1.21.4-dawn",
+      "1.21.4-dawn-fabric",
+      "1.21.4-feather",
+      "1.21.4-feather-fabric",
+      "1.21.5-dawn",
+      "1.21.5-dawn-fabric",
+      "1.21.5-feather",
+      "1.21.5-feather-fabric",
+      "1.21.7-dawn",
+      "1.21.7-dawn-fabric",
+      "1.21.7-feather",
+      "1.21.7-feather-fabric",
+      "1.21.8-dawn",
+      "1.21.8-dawn-fabric",
+      "1.21.8-feather",
+      "1.21.8-feather-fabric",
+      "1.8.9-dawn",
+      "1.8.9-feather",
+      "26.1-dawn",
+      "26.1-dawn-fabric",
+      "26.1-feather",
+      "26.1-feather-fabric",
+      "26.1.1-dawn",
+      "26.1.1-dawn-fabric",
+      "26.1.1-feather",
+      "26.1.1-feather-fabric",
+      "26.1.2-dawn",
+      "26.1.2-dawn-fabric",
+      "26.1.2-feather",
+      "26.1.2-feather-fabric",
+      "26.2-dawn",
+      "26.2-dawn-fabric",
+      "26.2-feather",
+      "26.2-feather-fabric",
+      "26.3-dawn",
+      "26.3-dawn-fabric"
     ]
   }
 }

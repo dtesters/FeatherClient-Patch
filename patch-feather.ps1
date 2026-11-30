@@ -3,7 +3,7 @@
 # Safe to run again: it only applies what's missing. Originals are kept as *.featherfix.bak.
 # -Auto: no questions, used by the auto-updater.
 param([switch]$Auto)
-$PatchVersion = '2026.11.30.2'
+$PatchVersion = '2026.11.30.3'
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -292,6 +292,15 @@ $resized = Edit-AsarResize $textA $newsEdits
 if ($null -ne $resized) { $textA = $resized; $applied++; Say "  [+] launcher news -> repo mirror" 'Green' }
 elseif ($textA.Contains("$newsRoot/launcher-news-posts.json?")) { Say "  [=] launcher news -> repo mirror (already done)" 'DarkGray' }
 else { Say "  [!] launcher news (not found in this build - skipped)" 'Yellow' }
+
+$gwIcon = 'https://raw.githubusercontent.com/dtesters/FeatherClient-Patch/main/mirror/partner/gamersworld.png'
+$gwEntry = '{name:"GamersWorld",closest_server:"198.244.225.31:20101",servers:[{hostname:"198.244.225.31:20101",country:"US",feather_players:0,online_players:0,max_players:30,icon_url:"' + $gwIcon + '",motd:''<p><span style="color:rgb(72,209,255)"><b>GamersWorld</b></span> <span style="color:rgb(170,170,170)">[1.21.11]</span> <span style="color:rgb(168,85,247)">discord.gg/RBUwmddb7s</span></p>'',region:"NA"}]}'
+$partnerPrefix = 'this.httpClient.get("https://misc-api.feathermc.com/v1/partner/servers",{params:a?{zone:a}:{}}).pipe((0,m.w)(F.wg),(0,R.T)(s=>'
+$partnerEdits = @( @{ old=($partnerPrefix + 's.map('); new=($partnerPrefix + '[' + $gwEntry + ',...s.filter(x=>x.name!=="GamersWorld")].map(') } )
+$resized = Edit-AsarResize $textA $partnerEdits
+if ($null -ne $resized) { $textA = $resized; $applied++; Say "  [+] partner servers -> GamersWorld first" 'Green' }
+elseif ($textA.Contains('198.244.225.31:20101')) { Say "  [=] partner servers -> GamersWorld first (already done)" 'DarkGray' }
+else { Say "  [!] partner servers (not found in this build - skipped)" 'Yellow' }
 
 if ($applied -gt 0) { Save-Asar $textA }
 
