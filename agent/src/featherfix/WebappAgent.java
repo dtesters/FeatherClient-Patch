@@ -12,23 +12,43 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.ProtectionDomain;
 
-/** If Feather's menu host is down, point the in-game menu at its beta/dev copy instead. */
+/** Rewrites dead Feather hosts in the game client (in-game web UI and player skin URLs). */
 public final class WebappAgent {
     static final String RELEASE = "https://mc-webapp.feathermc.com/";
     static final String[] FALLBACKS = {
         "https://beta.mc-webapp.feathermc.com/",
         "https://dev.mc-webapp.feathermc.com/",
     };
+    static final String JS_ORIG = "!function(){let e=window.name;Object.defineProperty(window,'resourceName',{get:function(){return e},set:function(){}})}();";
+    static final String JS_PATCHED = JS_ORIG +
+        "!function(){if(window.__ffSkin)return;window.__ffSkin=1;" +
+        "function r(u){if(typeof u!='string')return u;" +
+        "var m=u.match(/^https:\\/\\/skins\\.feathermc\\.com\\/face\\/([^\\/?#]+)/);" +
+        "if(m)return 'https://minotar.net/helm/'+m[1]+'/64.png';" +
+        "return u.indexOf('https://skins.feathermc.com/fullbody/')===0" +
+        "?'https://nmsr.nickac.dev/fullbody/'+u.slice(37):u}" +
+        "var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');" +
+        "if(d&&d.set)Object.defineProperty(HTMLImageElement.prototype,'src',{get:d.get,set:function(v){d.set.call(this,r(v))},configurable:true});" +
+        "var sa=Element.prototype.setAttribute;" +
+        "Element.prototype.setAttribute=function(k,v){return sa.call(this,k,k==='src'&&this.tagName==='IMG'?r(v):v)};" +
+        "function f(n){if(!n||n.nodeType!==1)return;" +
+        "if(n.tagName==='IMG'){var s=n.getAttribute('src');if(s&&s.indexOf('https://skins.feathermc.com/')===0)n.src=r(s)}" +
+        "if(n.querySelectorAll)n.querySelectorAll('img[src^=\"https://skins.feathermc.com/\"]').forEach(function(i){i.src=r(i.src)})}" +
+        "f(document.documentElement);" +
+        "new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(f);if(m.type==='attributes')f(m.target)})})" +
+        ".observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']})}" +
+        "();";
     private static final byte[] NEEDLE = RELEASE.getBytes(StandardCharsets.UTF_8);
+    private static final byte[] JS_NEEDLE = JS_ORIG.getBytes(StandardCharsets.UTF_8);
 
     public static void premain(String args, Instrumentation inst) {
         String forced = System.getProperty("featherfix.webapp");
         String target = forced != null ? forced : pickTarget();
         if (target == null) {
-            log("web UI host is up, nothing to do");
-            return;
+            log("web UI host is up");
+        } else {
+            log("web UI host is down, using " + target);
         }
-        log("web UI host is down, using " + target);
         inst.addTransformer(new Rewriter(target));
     }
 
@@ -68,11 +88,27 @@ public final class WebappAgent {
 
         @Override
         public byte[] transform(ClassLoader loader, String name, Class<?> cls, ProtectionDomain pd, byte[] bytes) {
-            if (bytes == null || indexOf(bytes, NEEDLE) < 0) return null;
+            if (bytes == null) return null;
+            boolean hasUrl = target != null && indexOf(bytes, NEEDLE) >= 0;
+            boolean hasJs = indexOf(bytes, JS_NEEDLE) >= 0;
+            if (!hasUrl && !hasJs) return null;
             try {
-                byte[] out = rewriteConstant(bytes, RELEASE, target);
-                if (out != null) log("rewrote web UI address in " + name);
-                return out;
+                byte[] out = bytes;
+                if (hasUrl) {
+                    byte[] next = rewriteConstant(out, RELEASE, target);
+                    if (next != null) {
+                        out = next;
+                        log("rewrote web UI address in " + name);
+                    }
+                }
+                if (hasJs) {
+                    byte[] next = rewriteConstant(out, JS_ORIG, JS_PATCHED);
+                    if (next != null) {
+                        out = next;
+                        log("rewrote skin URLs in " + name);
+                    }
+                }
+                return out == bytes ? null : out;
             } catch (Throwable t) {
                 log("could not rewrite " + name + ": " + t);
                 return null; // never break class loading
