@@ -4,16 +4,18 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
-import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.instrument.ClassFileTransformer;
 import java.lang.instrument.Instrumentation;
+import java.lang.reflect.Method;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.CodeSource;
 import java.security.ProtectionDomain;
-import java.util.jar.JarFile;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /** Rewrites dead Feather hosts in the game client (in-game web UI and player skin URLs). */
 public final class WebappAgent {
@@ -62,6 +64,9 @@ public final class WebappAgent {
     private static final byte[] JS_NEEDLE = JS_ORIG.getBytes(StandardCharsets.UTF_8);
     private static final byte[] REQ_NEEDLE = "setRequestHandler".getBytes(StandardCharsets.UTF_8);
 
+    private static final byte[] HOOK_BYTES = loadHookBytes();
+    private static final Map<ClassLoader, Boolean> DEFINED_LOADERS = new WeakHashMap<ClassLoader, Boolean>();
+
     public static void premain(String args, Instrumentation inst) {
         String forced = System.getProperty("featherfix.webapp");
         String target = forced != null ? forced : pickTarget();
@@ -70,16 +75,51 @@ public final class WebappAgent {
         } else {
             log("web UI host is down, using " + target);
         }
-        Rewriter rewriter = new Rewriter(target);
-        try {
-            CodeSource cs = WebappAgent.class.getProtectionDomain().getCodeSource();
-            if (cs != null && cs.getLocation() != null) {
-                inst.appendToBootstrapClassLoaderSearch(new JarFile(new File(cs.getLocation().toURI())));
-            }
+        inst.addTransformer(new Rewriter(target));
+    }
+
+    private static byte[] loadHookBytes() {
+        try (InputStream in = WebappAgent.class.getResourceAsStream("/featherfix/CefHook.class")) {
+            if (in == null) return null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) >= 0) out.write(buf, 0, n);
+            return out.toByteArray();
         } catch (Throwable t) {
-            log("could not expose agent to bootstrap loader: " + t);
+            return null;
         }
-        inst.addTransformer(rewriter);
+    }
+
+    static synchronized boolean ensureHookDefined(ClassLoader loader) {
+        if (loader == null || HOOK_BYTES == null) return false;
+        Boolean cached = DEFINED_LOADERS.get(loader);
+        if (cached != null) return cached.booleanValue();
+        try {
+            Class.forName("featherfix.CefHook", false, loader);
+            DEFINED_LOADERS.put(loader, Boolean.TRUE);
+            return true;
+        } catch (ClassNotFoundException ignored) {}
+        try {
+            try {
+                Method m = loader.getClass().getMethod("defineClassFwd",
+                    String.class, byte[].class, int.class, int.class, CodeSource.class);
+                m.setAccessible(true);
+                m.invoke(loader, "featherfix.CefHook", HOOK_BYTES, 0, HOOK_BYTES.length, null);
+                DEFINED_LOADERS.put(loader, Boolean.TRUE);
+                return true;
+            } catch (NoSuchMethodException ignored) {}
+            Method m = ClassLoader.class.getDeclaredMethod("defineClass",
+                String.class, byte[].class, int.class, int.class, ProtectionDomain.class);
+            m.setAccessible(true);
+            m.invoke(loader, "featherfix.CefHook", HOOK_BYTES, 0, HOOK_BYTES.length, null);
+            DEFINED_LOADERS.put(loader, Boolean.TRUE);
+            return true;
+        } catch (Throwable t) {
+            log("could not define CefHook in " + loader + ": " + t);
+            DEFINED_LOADERS.put(loader, Boolean.FALSE);
+            return false;
+        }
     }
 
     static String pickTarget() {
@@ -139,7 +179,7 @@ public final class WebappAgent {
                         log("rewrote skin URLs in " + name);
                     }
                 }
-                if (hasReq) {
+                if (hasReq && ensureHookDefined(loader)) {
                     byte[] next = hookSetRequestHandler(out);
                     if (next != null) {
                         out = next;
