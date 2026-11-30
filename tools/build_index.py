@@ -1,7 +1,7 @@
 """Build a Feather-compatible version index from Dawn's public one.
 
 Every version up to 26.2 is listed twice: under its usual name it runs the original Feather client
-(Feather's final build, archived at featherarchived/builds-cf.feathercdn.net), and under a
+(Feather's final build, release 1782267228 on builds-cf.feathercdn.net), and under a
 "-dawn" name it runs Dawn's. Versions released after Feather shut down are Dawn-only.
 
 Dawn re-hosts Feather's version index in the same format, but its manifests now
@@ -33,7 +33,7 @@ ELECTRON_LAUNCHER = "https://electron-launcher.feathermc.com/"
 LAUNCHER_FILES = ["launch-background.json", "partner-server-meta.json", "server-templates2.json",
                   "mod-validation2.json", "mods.json", "modrinth.json", "languages2/language_list.json"]
 TOOLS = os.path.dirname(os.path.abspath(__file__))
-# Feather's final client jars (release 1782267228), pinned by sha1 so the archive can't swap them.
+# Feather's final client jars (release 1782267228), pinned by sha1.
 FEATHER_BUILDS = os.path.join(TOOLS, "feather_builds.json")
 # A real Feather final-build manifest (1.21.8): source of Feather's own natives and CEF build.
 FEATHER_TEMPLATE = os.path.join(TOOLS, "feather_template.json")

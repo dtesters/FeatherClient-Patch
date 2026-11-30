@@ -82,6 +82,7 @@ To turn it off, run the patch again and press **N** when it asks about auto-upda
 | **"Unable to connect to the remote server"** while installing Feather | Your network is blocking feathermc.com. Download Feather in your browser from [feathermc.com/download/windows](https://feathermc.com/download/windows), leave it in Downloads (or put it next to the patch), and run the patch again. |
 | **"Feather isn't installed"** but it is (in `C:\Program Files\Feather Launcher`) | Fixed in patch 2026.10.15.2. Download the latest patch, run it and approve the admin prompt. |
 | **"This doesn't look like a supported Feather version"** | Your Feather is a different build. Run the latest patch and press **Y** when it offers to install the supported version (2.6.13). |
+| **Patch stopped auto-updating / missing head icon or news** | Download and run `Patch Feather.bat` once manually (fixes an updater version-check bug and updates skin/news sources). |
 | Anything else | **[Ask on Discord](https://discord.gg/RBUwmddb7s)**, ideally with the launcher log (log window → Copy Logs). |
 
 ## Don't have Feather (anymore)?
@@ -117,7 +118,7 @@ Edits to your installed launcher (`%LOCALAPPDATA%\Programs\feather`):
 - **Copies your per-version mods** to the new version names (backup: `feather-mods.json.featherfix.bak`).
 - **Auto-update:** `%APPDATA%\.feather\featherfix\` plus the Desktop / Start Menu shortcuts.
 
-Where game files come from: original Feather jars from the [featherarchived](https://github.com/featherarchived/builds-cf.feathercdn.net) copy (pinned by hash in [`tools/feather_builds.json`](tools/feather_builds.json)); Dawn's client and newer versions from Dawn's public CDN; Minecraft, Fabric and libraries from the usual Mojang/Fabric/Maven servers. Dawn's NeoForge builds use a format Feather's launcher can't read, so they're left out.
+Where game files come from: original Feather jars from Feather's CDN (`builds-cf.feathercdn.net`, pinned by hash in [`tools/feather_builds.json`](tools/feather_builds.json)); Dawn's client and newer versions from Dawn's public CDN; Minecraft, Fabric and libraries from the usual Mojang/Fabric/Maven servers. Dawn's NeoForge builds use a format Feather's launcher can't read, so they're left out.
 
 </details>
 
@@ -135,7 +136,7 @@ Where game files come from: original Feather jars from the [featherarchived](htt
 
 - **`-dawn` versions:** Dawn's client gets some things from Dawn's own launcher, which isn't running here: your head icon in Dawn's menu stays generic, cosmetic thumbnails show "?", and the "new release" store card stays empty (`Cosmetic atlas doesn't exist` in the log). The game itself runs fine; `-feather` versions don't have this. `DRM check failed` / `FieldNamingPolicy` log lines are normal (Dawn's own launcher shows them too).
 - **If Feather's account server shuts down:** before every launch Feather's launch engine checks a token signed by Feather's account server (`api.feathermc.com`, the engine calls this `DRM`). Without it nothing can launch, `-feather` or `-dawn`. Getting around that would mean defeating Feather's DRM, which this project doesn't do. [Prism Launcher](https://prismlauncher.org/) still runs Fabric with your own Microsoft account.
-- **What this depends on:** Dawn's public version list, the featherarchived jars, and Feather's asset/mod-list/account servers. If one moves, this repo gets updated (and auto-update brings it to you).
+- **What this depends on:** Dawn's public version list, Feather's jar CDN (`builds-cf.feathercdn.net`), and Feather's asset/mod-list/account servers. If one moves, this repo gets updated (and auto-update brings it to you).
 
 </details>
 

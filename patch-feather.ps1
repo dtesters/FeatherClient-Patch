@@ -3,7 +3,7 @@
 # Safe to run again: it only applies what's missing. Originals are kept as *.featherfix.bak.
 # -Auto: no questions, used by the auto-updater.
 param([switch]$Auto)
-$PatchVersion = '2026.10.16.1'
+$PatchVersion = '2026.11.30.1'
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -270,6 +270,29 @@ while ($null -ne ($resized = Edit-AsarResize $textA $mirror)) { $textA = $resize
 if ($files -gt 0) { Say "  [+] launcher files -> repo mirror ($files files)" 'Green' }
 elseif ($textA.Contains($mirror[0].new)) { Say "  [=] launcher files -> repo mirror (already done)" 'DarkGray' }
 else { Say "  [!] launcher files (not found in this build - skipped)" 'Yellow' }
+
+# Player skins & launcher news (Feather shut down skins.feathermc.com and headless.feathermc.com)
+$skinEdits = @(
+  @{ old='https://skins.feathermc.com/face/${E.replace(/-/g,"")}?width=64'; new='https://minotar.net/helm/${E.replace(/-/g,"")}/64.png' },
+  @{ old='https://skins.feathermc.com/face/${C.replace(/-/g,"")}?width=64'; new='https://minotar.net/helm/${C.replace(/-/g,"")}/64.png' },
+  @{ old='https://skins.feathermc.com/fullbody/';                             new='https://nmsr.nickac.dev/fullbody/' }
+)
+$skins = 0
+while ($null -ne ($resized = Edit-AsarResize $textA $skinEdits)) { $textA = $resized; $skins++; $applied++ }
+if ($skins -gt 0) { Say "  [+] player skins -> working mirrors ($skins files)" 'Green' }
+elseif ($textA.Contains('https://minotar.net/helm/')) { Say "  [=] player skins -> working mirrors (already done)" 'DarkGray' }
+else { Say "  [!] player skins (not found in this build - skipped)" 'Yellow' }
+
+$newsRoot = 'https://raw.githubusercontent.com/dtesters/FeatherClient-Patch/main/mirror/news'
+$newsEdits = @(
+  @{ old='clientStrapiMediaHost="https://headless.feathermc.com"';   new="clientStrapiMediaHost=`"$newsRoot`"" },
+  @{ old='https://headless.feathermc.com/api/launcher-news-posts?'; new="$newsRoot/launcher-news-posts.json?" }
+)
+$resized = Edit-AsarResize $textA $newsEdits
+if ($null -ne $resized) { $textA = $resized; $applied++; Say "  [+] launcher news -> repo mirror" 'Green' }
+elseif ($textA.Contains("$newsRoot/launcher-news-posts.json?")) { Say "  [=] launcher news -> repo mirror (already done)" 'DarkGray' }
+else { Say "  [!] launcher news (not found in this build - skipped)" 'Yellow' }
+
 if ($applied -gt 0) { Save-Asar $textA }
 
 # In-game menu fallback (agent/)
@@ -407,8 +430,8 @@ try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $remote = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 15 -Uri ($repo + 'patch-feather.ps1')).Content
         if ($remote -notmatch "\`$PatchVersion = '([^']+)'") { throw 'no $PatchVersion in the published patch' }
-        if ($remote.TrimEnd() -notmatch 'Finish 0$') { throw 'incomplete download of the patch' }
         $rv = $Matches[1]
+        if ($remote.TrimEnd() -notmatch 'Finish 0$') { throw 'incomplete download of the patch' }
         $lv = if (Test-Path (Join-Path $dir 'version.txt')) { (Get-Content (Join-Path $dir 'version.txt') -Raw).Trim() } else { '' }
         $newer = try { [version]$rv -gt [version]$lv } catch { $rv -ne $lv }
         if (-not $newer) { Log "up to date ($lv)" }
