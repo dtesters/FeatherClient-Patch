@@ -3658,7 +3658,9 @@
       "26.2-feather",
       "26.2-feather-fabric",
       "26.3-dawn",
-      "26.3-dawn-fabric"
+      "26.3-dawn-fabric",
+      "26.4-dawn",
+      "26.4-dawn-fabric"
     ]
   }
 }
