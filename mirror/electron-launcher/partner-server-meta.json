@@ -3660,7 +3660,9 @@
       "26.3-dawn",
       "26.3-dawn-fabric",
       "26.4-dawn",
-      "26.4-dawn-fabric"
+      "26.4-dawn-fabric",
+      "26.4.1-dawn",
+      "26.4.1-dawn-fabric"
     ]
   }
 }
